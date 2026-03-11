@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Shoplazza AI Expert Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #0052ff; --bg: #f4f7ff; --dark: #1e293b; --success: #10b981; --danger: #ef4444; --purple: #8b5cf6; --orange: #f59e0b; --teal: #14b8a6;}
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--dark); line-height: 1.5; }
+        .container { max-width: 1240px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; }
+        .search-box { background: white; padding: 8px; border-radius: 100px; display: flex; box-shadow: 0 10px 30px rgba(0,82,255,0.1); border: 1px solid #e2e8f0; max-width: 800px; margin: 0 auto 40px; }
+        input { flex: 1; border: none; padding: 0 30px; outline: none; font-size: 16px; border-radius: 100px; }
+        button { background: var(--primary); color: white; border: none; padding: 14px 45px; border-radius: 100px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #0041cc; transform: translateY(-1px); }
+
+        #loadingArea { display: none; background: white; border-radius: 24px; padding: 50px; text-align: center; max-width: 600px; margin: 0 auto; box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
+        .monitor { text-align: left; background: #0f172a; color: #38bdf8; border-radius: 12px; padding: 20px; font-family: 'Fira Code', monospace; font-size: 13px; margin-top: 25px; border-left: 4px solid var(--primary); }
+
+        .dashboard { display: grid; grid-template-columns: 380px 1fr; gap: 25px; display: none; animation: fadeIn 0.6s ease-out; }
+        .card { background: white; border-radius: 20px; padding: 30px; border: 1px solid #e2e8f0; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .gmv-badge { background: #fff1f0; border: 1px solid #ffa39e; color: #cf1322; padding: 16px; border-radius: 12px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; font-weight: bold; }
+        .critical-box { background: #fff7e6; border-left: 5px solid #faad14; padding: 18px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; }
+        .score-val { font-size: 64px; font-weight: 800; color: var(--primary); line-height: 1; margin-bottom: 5px; }
+        .niche-tag { background: var(--primary); color: white; padding: 5px 15px; border-radius: 50px; font-size: 12px; font-weight: 600; display: inline-block; margin-bottom: 15px; }
+
+        /* 四大诊断模块 Grid */
+        .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .diag-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .diag-card h4 { margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
+        .diag-list { padding-left: 20px; margin: 10px 0; font-size: 13px; color: #475569; }
+        .diag-list li { margin-bottom: 6px; }
+        .diag-advice { background: #f8fafc; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--dark); border-left: 3px solid #cbd5e1; }
+
+        .metric-grid { display: flex; gap: 10px; margin-bottom: 15px; }
+        .metric-box { flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 8px; text-align: center; }
+        .metric-label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+        .metric-value { font-size: 16px; font-weight: 700; color: var(--danger); margin-top: 2px; }
+
+        .action-card { border-left: 5px solid var(--primary); background: #f8faff; padding: 22px; border-radius: 14px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .extra-card { border-left: 5px solid var(--orange); background: #fffcf0; padding: 18px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; transition: 0.2s; }
+        .extra-card:hover { background: #fff9e6; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 8px; }
+        .btn-link { padding: 9px 18px; border-radius: 8px; text-decoration: none; font-size: 12px; font-weight: bold; text-align: center; min-width: 110px; }
+        .btn-main { background: var(--primary); color: white; }
+        .btn-sub { border: 1px solid var(--primary); color: var(--primary); }
+        .btn-sub:hover { background: var(--primary); color: white; }
+
+        .explanation { font-size: 10px; color: #94a3b8; margin-top: 4px; line-height: 1.3; font-weight:normal; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <img src="https://img.staticdj.com/34cb3a7034d25eeeda3dfe5ffbde5822.png" style="height:45px; margin-bottom:12px;">
+        <h1 style="margin:0;">店匠 AI 增长大脑 <span style="color:var(--primary)">Pro</span></h1>
+        <p style="color:#64748b; margin-top:8px;">基于行业数据模型与真实电商案例，深度诊断站点结构与转化路径，智能生成可落地优化方案，系统提升转化率。</p>
+    </header>
+
+    <div class="search-box">
+        <input type="text" id="siteUrl" placeholder="输入店铺网址 (例如: xxxxx.myshoplazza.com)">
+        <button onclick="runAudit()">开始网站诊断</button>
+    </div>
+
+    <div id="loadingArea">
+        <div style="width:55px;height:55px;border:5px solid #f3f3f3;border-top:5px solid var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 25px;"></div>
+        <h3 id="statusText" style="margin-bottom:10px;">检测报告生成中...</h3>
+        <p style="color:#64748b; font-size:14px;">正在抓取 DOM 结构与元数据以进行四大模块诊断</p>
+        <div class="monitor" id="monitor"></div>
+    </div>
+
+    <div class="dashboard" id="dash">
+        <div class="sidebar">
+            <div class="card" style="text-align:center;">
+                <div class="score-val" id="avgScore">0</div>
+                <div id="nicheTag" class="niche-tag">分析中...</div>
+                <div style="height:260px; margin-top:10px;"><canvas id="radarChart"></canvas></div>
+                <div id="metricBars" style="margin-top:25px; text-align:left;"></div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div id="gmvAlert" class="gmv-badge"><i class="fas fa-chart-line"></i><span id="gmvText">分析中...</span></div>
+            <div id="criticalFinding" class="critical-box"><i class="fas fa-bolt" style="color:#faad14"></i> <strong>核心转化障碍：</strong> <span id="criticalText">分析中...</span></div>
+
+            <h3 style="margin-top:0; margin-bottom:15px; color:var(--dark);"><i class="fas fa-stethoscope"></i> 全视角问题诊断结果</h3>
+            <div class="diag-grid" id="fourModulesArea"></div>
+
+            <div class="card" style="border-top: 4px solid var(--primary);">
+                <h3 style="margin-top:0;"><i class="fas fa-rocket"></i> 基于短板的靶向核心插件推荐</h3>
+                <p style="font-size:13px; color:#64748b; margin-top:-10px; margin-bottom:15px;">以下根据您的页面问题推荐的专属插件，建议您立即使用：</p>
+                <div id="actionArea"></div>
+            </div>
+
+            <div class="card" style="border-top: 4px solid var(--orange); background: #fffcf5;">
+                <h3 style="margin-top:0; color:var(--orange);"><i class="fas fa-award"></i> 优质辅助类别插件 (店匠官方提供)</h3>
+                <div id="extraArea"></div>
+            </div>
+
+            <div class="card" style="border-top: 4px solid var(--teal); background: #f4fbfb;">
+                <h3 style="margin-top:0; color:var(--teal);"><i class="fas fa-gem"></i> 店匠核心原生能力推荐</h3>
+
+                <div style="background: white; border: 1px solid #ccfbf1; padding: 20px; border-radius: 12px; margin-bottom: 15px;">
+                    <h4 style="margin:0 0 8px 0; color:var(--dark);">Shoplazza Payments (官方一站式支付)</h4>
+                    <p style="font-size:13px; color:#475569; margin:0 0 15px 0; line-height:1.6;">
+                        Shoplazza Payments 是店铺接受在线付款的最简单方式，能够显著提升消费者在Shoplazza的支付成功率。它无需对接第三方支付服务提供商，且无需做任何支付参数的配置。使用Shoplazza付款设置，您在创建店铺的同时可以一站式设置作为店铺主流收款方式。
+                    </p>
+                    <a href="https://helpcenter.shoplazza.com/hc/zh-cn/articles/30709573098649-Shoplazza-Payments-%E6%A6%82%E8%A7%88" target="_blank" class="btn-link btn-sub" style="display:inline-block; padding:8px 18px; font-size:12px; color:var(--teal); border-color:var(--teal);">了解收款配置教程 ></a>
+                </div>
+
+                <div style="background: white; border: 1px solid #ccfbf1; padding: 20px; border-radius: 12px;">
+                    <h4 style="margin:0 0 8px 0; color:var(--dark);">Page Builder 高级页面编辑器</h4>
+                    <p style="font-size:13px; color:#475569; margin:0 0 10px 0; line-height:1.6;">
+                        当主题自带卡片模版无法满足装修需求时，不妨使用 Page Builder 高级卡片功能来实现个性化装修。<br>
+                        <strong>核心优势：</strong>无需代码、采用拖拽式操作，组件可随意组合搭配。完美解决“不会代码也能搭专业网站”的痛点。<br>
+                        <strong>适用场景：</strong>新品特色展示页面、小预算免开发建站、敏捷测试市场随时调整展示效果。
+                    </p>
+                    <a href="https://helpcenter.shoplazza.com/hc/zh-cn/articles/40934989051673-Page-Builder-%E7%BC%96%E8%BE%91%E5%99%A8%E5%BF%AB%E9%80%9F%E5%85%A5%E9%97%A8%E6%96%87%E6%A1%A3" target="_blank" class="btn-link btn-sub" style="display:inline-block; padding:8px 18px; font-size:12px; color:var(--teal); border-color:var(--teal); margin-top:5px;">Page Builder 快速入门 ></a>
+                </div>
+<div style="background: white; border: 1px solid #ccfbf1; padding: 20px; border-radius: 12px; margin-bottom: 15px;">
+                    <h4 style="margin:0 0 8px 0; color:var(--dark);">会员系统： ：Loyalty&Push 可搭建完整会员体系</h4>
+                    <p style="font-size:13px; color:#475569; margin:0 0 15px 0; line-height:1.6;">
+                        Loyalty&Push 可搭建完整会员体系，高度利用会员资产，提升复购和客户忠诚度
+
+在流量成本不断上升的今天,如何把"访客"变成"新客"，把"新客"变成"回头客"，促成交易，并把交易关系升级为长期关系，成为每个商家必须面对的问题，Loyalty&Push(以下简称LP)正是围绕这一问题而设计的一站式Al驱动会员增长与复购解决方案。
+LP将会员体系、邮件营销与客户分群(CDP)三大核心能力进行整合,帮助商家以更低的运营复杂度系统化提升复购率、客单价与用户生命周期价值；同时,消费者可通过积分激励、个性化营销和邮件触达获得个性化权益与购物体验。
+                    </p>
+                    <a href="https://helpcenter.shoplazza.com/hc/zh-cn/sections/50761204400537-Loyalty-Push" target="_blank" class="btn-link btn-sub" style="display:inline-block; padding:8px 18px; font-size:12px; color:var(--teal); border-color:var(--teal);">了解详情 ></a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    let radar = null;
+    const monitorLogs = ["建立加密连接...", "深层扫描 HTML H1/H2 结构...", "验证 ALT 与 Schema 完整度...", "分析SEO...", "计算 LCP/CLS 预估指标...", "比对店匠官方增长 App 库...", "生成四维诊断报告..."];
+
+    // 新增：左侧评分体系的专业解释文案
+    const scoreExplanations = {
+        seo: "基于 Meta/Title 解析与图片 ALT 属性覆盖率测算",
+        speed: "结合 DOM 深度与外链 JS 脚本阻塞率进行预估",
+        ux: "基于 Viewport 视口配置与响应式容器适配检测",
+        security: "评估 HTTPS 加密协议握手及证书安全基线",
+        content: "通过语义标签层级(H1/H2)与有效文本节点提取",
+        conversion: "综合社群证明、CTA按钮数量与追踪埋点评估"
+    };
+
+    async function runAudit() {
+        const url = document.getElementById('siteUrl').value.trim();
+        if(!url) return alert('请输入网址');
+        document.getElementById('loadingArea').style.display = 'block';
+        document.getElementById('dash').style.display = 'none';
+        const mon = document.getElementById('monitor'); mon.innerHTML = '';
+        let i = 0;
+        const timer = setInterval(() => { if(i < monitorLogs.length) mon.innerHTML += `<div>[${new Date().toLocaleTimeString()}] > ${monitorLogs[i++]}</div>`; }, 800);
+
+        try {
+            const res = await fetch('/diagnose', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) });
+            const data = await res.json();
+            if(data.error) throw new Error(data.error);
+            renderUI(data);
+        } catch (err) { alert('审计失败: ' + err.message); }
+        finally { clearInterval(timer); document.getElementById('loadingArea').style.display = 'none'; }
+    }
+
+    function renderUI(data) {
+        document.getElementById('dash').style.display = 'grid';
+        const scores = data.scores || {};
+
+        // 1. 计算平均分
+        document.getElementById('avgScore').innerText = Math.round(Object.values(scores).reduce((a,b)=>a+b,0)/6);
+
+        // --- 【关键修改：劝降逻辑展示】 ---
+        const gmvTextElement = document.getElementById('gmvText');
+        const gmvAlertBox = document.getElementById('gmvAlert');
+
+        if (data.is_shoplazza_system === false) {
+            // 如果检测到不是店匠系统，改变颜色并显示提示
+            gmvAlertBox.style.background = "#fff7e6"; 
+            gmvAlertBox.style.borderColor = "#ffa39e";
+            gmvAlertBox.style.color = "#d46b08";
+            
+            // 【核心修改】：把文字变成左右结构，右边加上“一键迁移”按钮
+            gmvTextElement.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <span>检测到该站非店匠架构，切换至店匠可消除系统瓶颈，预计提升 30%+ 转化率</span>
+                    <a href="https://www.shoplazza.cn/pages/migration" target="_blank" 
+                       style="background:#d46b08; color:white; padding:6px 18px; border-radius:50px; text-decoration:none; font-size:13px; font-weight:bold; margin-left:15px; white-space:nowrap; box-shadow: 0 2px 4px rgba(212,107,8,0.2);">
+                       一键迁移 >
+                    </a>
+                </div>
+            `;
+        } else {
+            // 如果已经是店匠，显示正常的 GMV 预测
+            gmvAlertBox.style.background = "#fff1f0"; // 原来的红色
+            gmvAlertBox.style.borderColor = "#ffa39e";
+            gmvAlertBox.style.color = "#cf1322";
+            gmvTextElement.innerText = data.gmv_impact || "检测中";
+        }
+        // --------------------------------
+
+        document.getElementById('nicheTag').innerText = data.niche || "电商行业";
+        document.getElementById('criticalText').innerText = data.critical_finding || "暂无显著障碍";
+
+        // 2. 侧边栏进度条渲染
+        const labels = { seo:"SEO", speed:"性能", ux:"用户体验", security:"安全保障", content:"内容丰满", conversion:"转化率" };
+        document.getElementById('metricBars').innerHTML = Object.keys(labels).map(k => `
+            <div style="margin-bottom:15px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--dark);">
+                    <span>${labels[k]}</span><span>${scores[k]||0}%</span>
+                </div>
+                <div style="height:6px; background:#f1f5f9; border-radius:10px; overflow:hidden; margin-top:5px;">
+                    <div style="width:${scores[k]||0}%; height:100%; background:${(scores[k]||0)>70?'var(--success)':'var(--danger)'}; transition:1s;"></div>
+                </div>
+                <div class="explanation">${scoreExplanations[k]}</div>
+            </div>`).join('');
+
+        // 3. 渲染四大核心诊断模块
+        const diag = data.diagnosis || {};
+        const visual = diag.visual || { issues: [], advice: "" };
+        const perf = diag.perf || { metrics:{}, issues: [], advice: "" };
+        const seo = diag.seo || { issues: [], advice: "" };
+        const content = diag.content || { issues: [], advice: "" };
+
+        document.getElementById('fourModulesArea').innerHTML = `
+            <div class="diag-card" style="border-top: 4px solid var(--purple)">
+                <h4 style="color:var(--purple)"><i class="fas fa-object-group"></i> 页面搭建与视觉结构</h4>
+                <ul class="diag-list">${(visual.issues || []).map(i=>`<li>${i}</li>`).join('')}</ul>
+                <div class="diag-advice"><i class="fas fa-lightbulb"></i> 建议：${visual.advice || '优化卡片比例与CTA首屏可见度'}</div>
+            </div>
+
+            <div class="diag-card" style="border-top: 4px solid var(--danger)">
+                <h4 style="color:var(--danger)"><i class="fas fa-tachometer-alt"></i> 性能与转化路径</h4>
+                <div class="metric-grid">
+                    <div class="metric-box"><div class="metric-label">预估LCP</div><div class="metric-value">${perf.metrics?.lcp || 'N/A'}</div></div>
+                    <div class="metric-box"><div class="metric-label">请求数</div><div class="metric-value">${perf.metrics?.requests || 'N/A'}</div></div>
+                    <div class="metric-box"><div class="metric-label">资源体积</div><div class="metric-value">${perf.metrics?.size || 'N/A'}</div></div>
+                </div>
+                <ul class="diag-list" style="margin-top:0;">${(perf.issues || []).map(i=>`<li>${i}</li>`).join('')}</ul>
+                <div class="diag-advice"><i class="fas fa-lightbulb"></i> 建议：${perf.advice || '优化JS执行逻辑与图片懒加载'}</div>
+            </div>
+
+            <div class="diag-card" style="border-top: 4px solid var(--teal)">
+                <h4 style="color:var(--teal)"><i class="fas fa-search"></i> 搜索引擎优化 (SEO)</h4>
+                <ul class="diag-list">${(seo.issues || []).map(i=>`<li>${i}</li>`).join('')}</ul>
+                <div class="diag-advice"><i class="fas fa-lightbulb"></i> 建议：${seo.advice || '补全Meta描述与图片Alt属性'}</div>
+            </div>
+
+            <div class="diag-card" style="border-top: 4px solid var(--success)">
+                <h4 style="color:var(--success)"><i class="fas fa-file-alt"></i> 内容质量与信任要素</h4>
+                <ul class="diag-list">${(content.issues || []).map(i=>`<li>${i}</li>`).join('')}</ul>
+                <div class="diag-advice"><i class="fas fa-lightbulb"></i> 建议：${content.advice || '增加评论区块以提升转化信任感'}</div>
+            </div>
+        `;
+
+        // 4. 插件推荐渲染
+        document.getElementById('actionArea').innerHTML = (data.suggestions || []).map(item => `
+            <div class="action-card">
+                <div style="flex:1; padding-right:15px;">
+                    <span style="background:var(--primary); color:white; padding:3px 10px; border-radius:6px; font-size:10px; font-weight:700;">${item.app_name}</span>
+                    <p style="margin:10px 0 6px; font-weight:bold; font-size:14px; color:var(--dark);">${item.text}</p>
+                    <div style="font-size:12px; color:#64748b;"><i class="fas fa-map-signs"></i> ${item.steps}</div>
+                </div>
+                <div class="btn-group">
+                    <a href="${item.install_url}" target="_blank" class="btn-link btn-main">立即安装</a>
+                    <a href="${item.help_url}" target="_blank" class="btn-link btn-sub">官方教程</a>
+                </div>
+            </div>`).join('');
+
+        document.getElementById('extraArea').innerHTML = (data.extra_suggestions || []).map(item => `
+            <div class="extra-card">
+                <div style="flex:1;">
+                    <i class="fas fa-plus-circle" style="color:var(--orange)"></i>
+                    <strong style="margin-left:5px;">${item.app_name}</strong>: 
+                    <span style="color:#475569;">${item.text}</span>
+                </div>
+                <a href="${item.install_url}" target="_blank" style="color:var(--orange); font-size:13px; font-weight:bold; text-decoration:none;">去应用市场 ></a>
+            </div>`).join('');
+
+        // 5. 雷达图绘制
+        if(radar) radar.destroy();
+        radar = new Chart(document.getElementById('radarChart'), {
+            type: 'radar',
+            data: { labels: Object.values(labels), datasets: [{ data: Object.values(scores), borderColor: '#0052ff', backgroundColor: 'rgba(0, 82, 255, 0.1)', borderWidth: 3, pointBackgroundColor: '#0052ff' }] },
+            options: { scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: '#e2e8f0' } } }, plugins: { legend: { display: false } } }
+        });
+    }
+</script>
+</body>
+</html>
